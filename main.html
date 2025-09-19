@@ -1,0 +1,266 @@
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>EliteEstates</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f8f9fa;
+        margin: 0;
+        padding: 20px;
+        transition: background 0.3s, color 0.3s;
+      }
+      h1 { text-align: center; color: #0ea5a4; }
+      .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 10px 20px;
+      }
+      .toggle-btn {
+        padding: 8px 15px;
+        border: none;
+        background: #333;
+        color: white;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .filters {
+        text-align: center;
+        margin: 20px 0;
+      }
+      .filters input, .filters select, .filters button {
+        padding: 8px;
+        margin: 5px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+      }
+      .filters button {
+        background: #0ea5a4;
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: white;
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .card:hover { transform: scale(1.03); }
+      .card img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      .contact-info {
+        text-align: right;
+        margin: 10px 20px;
+        font-size: 14px;
+      }
+      body.dark { background: #121212; color: #f1f1f1; }
+      body.dark .card { background: #1e1e1e; color: #f1f1f1; }
+      body.dark .toggle-btn { background: #f1f1f1; color: #121212; }
+
+      /* Modal Styling */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.7);
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+      .modal-content {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        max-width: 600px;
+        width: 90%;
+        text-align: center;
+        position: relative;
+      }
+      .modal-content img {
+        width: 100%;
+        border-radius: 10px;
+        margin-bottom: 15px;
+      }
+      .close-btn {
+        position: absolute;
+        top: 10px; right: 15px;
+        font-size: 24px;
+        cursor: pointer;
+      }
+      body.dark .modal-content {
+        background: #1e1e1e;
+        color: #f1f1f1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-bar">
+      <h1>🏠 EliteEstates</h1>
+      <button class="toggle-btn" onclick="toggleTheme()">🌙 Toggle</button>
+    </div>
+
+    <div class="contact-info">
+      📞 9985664478 <br>
+      ✉️ EliteEstates@gmail.com
+    </div>
+
+    <div class="filters">
+      <input type="text" id="searchCity" placeholder="Search by city">
+      <select id="filterType">
+        <option value="">All Types</option>
+        <option>Apartment</option>
+        <option>Villa</option>
+        <option>Independent House</option>
+        <option>Plot</option>
+      </select>
+      <button onclick="applyFilters()">Apply Filters</button>
+      <button onclick="resetFilters()">Reset</button>
+    </div>
+
+    <div id="property-list" class="grid"></div>
+
+    <!-- Property Detail Modal -->
+    <div id="propertyModal" class="modal">
+      <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <img id="modalImage" src="" alt="Property">
+        <h2 id="modalTitle"></h2>
+        <p><b>City:</b> <span id="modalCity"></span></p>
+        <p><b>Type:</b> <span id="modalType"></span></p>
+        <p><b>Price:</b> ₹<span id="modalPrice"></span></p>
+        <p id="modalDesc"></p>
+        <button onclick="alert('Contact: 9985664478 / EliteEstates@gmail.com')">📞 Contact Agent</button>
+      </div>
+    </div>
+
+    <script>
+      const properties = [
+        // Apartments
+        {title:"2BHK Apartment in Mumbai",city:"Mumbai",type:"Apartment",price:12000000,image:"https://lntmediaservicestore.blob.core.windows.net/lntrealtyproductionfiles/lntwebapps/typology/2bhk-flats-in-mumbai/src/img/desktop-banner-img-3.webp"},
+        {title:"3BHK Apartment in Delhi",city:"Delhi",type:"Apartment",price:15000000,image:"https://cf.bstatic.com/xdata/images/hotel/max1024x768/672580722.jpg?k=ddab1b85e4ac9b7866456a4d7cf366e973300de6d47a62947ac41d3f8f7c7d5c&o=&hp=1"},
+        {title:"2BHK Apartment in Bangalore",city:"Bangalore",type:"Apartment",price:10000000,image:"https://cf.bstatic.com/xdata/images/hotel/max1024x768/667271511.jpg?k=abc382c611d650aa61afdf901c6affb16d3914a692cc7cda2df43b1c5feca053&o=&hp=1"},
+        {title:"Luxury Apartment in Pune",city:"Pune",type:"Apartment",price:18000000,image:"https://avaantiresidences.com/wp-content/uploads/2020/11/A-guide-for-luxury-apartments-in-Pune-1.jpg"},
+        {title:"Studio Apartment in Goa",city:"Goa",type:"Apartment",price:8000000,image:"https://a0.muscache.com/im/pictures/miso/Hosting-24362723/original/e6710bff-0695-4a0d-9493-fcd9c2a0ddbe.jpeg?im_w=720"},
+        {title:"3BHK Apartment in Hyderabad",city:"Hyderabad",type:"Apartment",price:14000000,image:"https://incorlakecity.com/uploads/ILCBLOG-1740999560.png"},
+        {title:"2BHK Apartment in Chennai",city:"Chennai",type:"Apartment",price:9500000,image:"https://www.casagrand.co.in/wp-content/uploads/2023/01/thumbnail.jpg?ver=1.211"},
+        {title:"Premium Apartment in Jaipur",city:"Jaipur",type:"Apartment",price:16000000,image:"https://imagecdn.99acres.com/media1/30608/12/612172229M-1750979579197.webp"},
+        {title:"Modern Apartment in Kolkata",city:"Kolkata",type:"Apartment",price:12000000,image:"https://destinationcompress.s3.amazonaws.com/4fa80ef0-cccf-4b4d-b33c-88ba0c3b7a6c.jpg"},
+        {title:"Penthouse in Delhi",city:"Delhi",type:"Apartment",price:25000000,image:"https://cdn.sanity.io/images/dqdzzfm0/production/78db2141d9b28d1800ed7325a36972e0ade47670-5000x2811.jpg?w=2400&auto=format"},
+        
+        // Villas
+        {title:"Luxury Villa in Pune",city:"Pune",type:"Villa",price:45000000,image:"https://destinationcompress.s3.ap-south-1.amazonaws.com/acdb2987-80d1-4b05-9ad3-de30647a64ef.jpeg"},
+        {title:"Beachside Villa in Goa",city:"Goa",type:"Villa",price:60000000,image:"https://2acompany.co.in/assets/upload/resort-for-sale-in-goa.jpg"},
+        {title:"Modern Villa in Bangalore", city:"Bangalore", type:"Villa", price:52000000, image:"https://www.prestigeserenityshore.info/blog/images/prestige/luxury-villas-in-bangalore.webp"},
+        {title:"Hilltop Villa in Lonavala", city:"Lonavala", type:"Villa", price:48000000, image:"https://cf.bstatic.com/xdata/images/hotel/max1024x768/169183903.jpg?k=68b34179c89532e56ee5a20a35ae244bff8a7029a81564224934fa81651f18c2&o=&hp=1"},
+        {title:"Luxury Villa in Hyderabad", city:"Hyderabad", type:"Villa", price:55000000, image:"https://zzarchitects.net/wp-content/uploads/2018/10/ZZ-Architects_Ar.-Zubin-Zainuddin_Ar.-Krupa-Zubin_Jubilee-Hills-Villa_Hyderabad_01--uai-726x544.jpg"},
+        {title:"Lakeview Villa in Udaipur", city:"Udaipur", type:"Villa", price:58000000, image:"https://cf.bstatic.com/xdata/images/hotel/max1024x768/632416168.jpg?k=8c4bcdcaa0c4cf81a5d5228ca5773f2a5f30c5fbf97d3a299bf0b86058f4dcea&o=&hp=1"},
+        {title:"Designer Villa in Mumbai", city:"Mumbai", type:"Villa", price:75000000, image:"https://www.1khandalavalley.com/images/istana-1.jpg"},
+        {title:"Eco Villa in Coorg", city:"Coorg", type:"Villa", price:42000000, image:"https://img.vistarooms.com/gallery/thumbnail/nook-at-tarang-the-nest-7b4fb1.jpg"},
+        {title:"Sea View Villa in Chennai", city:"Chennai", type:"Villa", price:49000000, image:"https://r1imghtlak.ibcdn.com/7348878b-1919-48d5-94ef-a8251a886f99.png?&output-quality=75&output-format=jpg"},
+        {title:"Palatial Villa in Jaipur", city:"Jaipur", type:"Villa", price:61000000, image:"https://a0.muscache.com/pictures/miso/Hosting-38910518/original/7dec68a0-ad52-497d-bf57-0dd5fc78f9e7.jpeg"},
+        {title:"Golf Course Villa in Gurgaon", city:"Gurgaon", type:"Villa", price:67000000, image:"https://www.leasing.net.in/public/projectimage/1473932665Palm%20Sprins%20villa%20fff.jpg"},
+        {title:"Private Villa in Delhi", city:"Delhi", type:"Villa", price:70000000, image:"https://amazingarchitecture.com/storage/711/Deep-Villa-Atrey-and-Associates-New-Delhi-ndia-Amazing-Architecture-House.jpg"},
+
+        // Independent Houses
+        {title:"3BHK Independent House",city:"Bangalore",type:"Independent House",price:22000000,image:"https://www.housefind.in/wp-content/uploads/2020/10/WhatsApp_Image_2020-10-06_at_19.39.55.jpeg.jpg"},
+        {title:"Duplex House in Hyderabad",city:"Hyderabad",type:"Independent House",price:25000000,image:"https://5.imimg.com/data5/SELLER/Default/2020/12/BE/NZ/XP/116067988/residential-construction-service-500x500.jpeg"},
+        {title:"Modern House in Pune", city:"Pune", type:"Independent House", price:24000000, image:"https://taoarchitecture.com/img/cozy_homes/bungalow-at-baner/bungalow-at-baner-bg.jpg"},
+        {title:"Luxury House in Mumbai", city:"Mumbai", type:"Independent House", price:30000000, image:"https://static.businessworld.in/qql7Fgdl-luxury_1-3%20(1)_20240718134331_original_image_17.webp"},
+        {title:"Family House in Delhi", city:"Delhi", type:"Independent House", price:27000000, image:"https://www.architectandinteriorsindia.com/cloud/2025/04/09/uHoV2X7m-Copy-of-7.01-1200x1799.jpg"},
+        {title:"Eco-Friendly House in Coimbatore", city:"Coimbatore", type:"Independent House", price:21000000, image:"https://content.jdmagicbox.com/quickquotes/images_main/eco-friendly-wooden-house-with-pvc-walls-802482534-vlgqjrd4.jpg?impolicy=queryparam&im=Resize=(360,360),aspect=fit"},
+        {title:"Colonial Style House in Chennai", city:"Chennai", type:"Independent House", price:26000000, image:"https://www.designdekko.com/uploads/project/1586943495_AsianPaintsLuzHouse398.jpeg"},
+        {title:"Contemporary House in Jaipur", city:"Jaipur", type:"Independent House", price:23000000, image:"https://www.buildofy.com/blog/content/images/2025/07/IMG_0488.jpg"},
+        {title:"Spacious House in Ahmedabad", city:"Ahmedabad", type:"Independent House", price:25000000, image:"https://assets.architecturaldigest.in/photos/60083b47f93542952b6654fd/16:9/w_2560%2Cc_limit/ahmedabad-sudhir-bungalow-featured-image-1366x768.jpg"},
+        {title:"Elegant House in Lucknow", city:"Lucknow", type:"Independent House", price:24000000, image:"https://lh6.googleusercontent.com/proxy/n64cTUBeKeJueAvi7vlakiTxwtGIeOy3HYPP3KLcTLjUBRIOT79z0SyRSxrMwgMYEXcd-ixomO1mjOJlkORxURNgy5Dr_Qgoq_ayTalUUem2_bx1Uz1NXZdIa23M"},
+
+        // Plots
+        {title:"Residential Plot in Chennai",city:"Chennai",type:"Plot",price:8000000,image:"https://www.omshakthy.com/images/pro-banner/06.png"},
+        {title:"Open Plot in Jaipur",city:"Jaipur",type:"Plot",price:6000000,image:"https://www.aapniproperty.com/aapnipropertyjaipur/photoforplot/400-gaj-plot-in-jaipur-63.jpg"},
+        {title:"Corner Plot in Hyderabad", city:"Hyderabad", type:"Plot", price:9500000, image:"https://imagecdn.99acres.com/media1/26484/18/529698947M-1755568329728.webp"},
+        {title:"Lake View Plot in Bangalore", city:"Bangalore", type:"Plot", price:12000000, image:"https://imagecdn.99acres.com/media1/18473/12/369472722M-1755531795445.webp"},
+        {title:"Premium Plot in Pune", city:"Pune", type:"Plot", price:10000000, image:"https://5.imimg.com/data5/SELLER/Default/2024/9/454397494/UW/VS/LP/87264054/residential-plot-250x250.jpg"},
+        {title:"Farm Plot in Coimbatore", city:"Coimbatore", type:"Plot", price:7000000, image:"https://imagecdn.99acres.com/media1/31241/16/624836525M-1753704220768.webp"},
+        {title:"Gated Community Plot in Ahmedabad", city:"Ahmedabad", type:"Plot", price:8500000, image:"https://imagecdn.99acres.com/media1/30402/17/608057973M-1755199912444.webp"},
+        {title:"Industrial Land in Delhi", city:"Delhi", type:"Plot", price:15000000, image:"https://www.industrialplot.in/blog/wp-content/uploads/2024/04/Thumbnail-1-scaled-1-850x567.jpg"},
+        {title:"Greenfield Plot in Lucknow", city:"Lucknow", type:"Plot", price:6500000, image:"https://res.cloudinary.com/du9d4mprk/images/f_auto,q_auto/v1703675196/1j/1j.webp?_i=AA"},
+        {title:"Hilltop Plot in Shimla", city:"Shimla", type:"Plot", price:11000000, image:"https://imagecdn.99acres.com/media1/32180/14/643614795M-1757157759530.webp"},
+      ];
+
+      const container = document.getElementById("property-list");
+
+      function displayProperties(list) {
+        container.innerHTML = "";
+        if (list.length === 0) {
+          container.innerHTML = "<p>No properties found.</p>";
+          return;
+        }
+        list.forEach(p => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.onclick = () => openModal(p);
+          card.innerHTML = `
+            <img src="${p.image}" alt="${p.title}">
+            <h3>${p.title}</h3>
+            <p><b>City:</b> ${p.city}</p>
+            <p><b>Type:</b> ${p.type}</p>
+            <p><b>Price:</b> ₹${p.price.toLocaleString()}</p>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      function applyFilters() {
+        const city = document.getElementById("searchCity").value.toLowerCase();
+        const type = document.getElementById("filterType").value;
+        const filtered = properties.filter(p =>
+          (city === "" || p.city.toLowerCase().includes(city)) &&
+          (type === "" || p.type === type)
+        );
+        displayProperties(filtered);
+      }
+
+      function resetFilters() {
+        document.getElementById("searchCity").value = "";
+        document.getElementById("filterType").value = "";
+        displayProperties(properties);
+      }
+
+      function toggleTheme() {
+        document.body.classList.toggle("dark");
+      }
+
+      function openModal(p) {
+        document.getElementById("modalImage").src = p.image;
+        document.getElementById("modalTitle").innerText = p.title;
+        document.getElementById("modalCity").innerText = p.city;
+        document.getElementById("modalType").innerText = p.type;
+        document.getElementById("modalPrice").innerText = p.price.toLocaleString();
+        document.getElementById("modalDesc").innerText = `This is a premium ${p.type} located in ${p.city}. Contact us for more details.`;
+        document.getElementById("propertyModal").style.display = "flex";
+      }
+
+      function closeModal() {
+        document.getElementById("propertyModal").style.display = "none";
+      }
+
+      // Initial load
+      displayProperties(properties);
+    </script>
+  </body>
+  </html>
